@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobStart — поиск стажировок</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Плавные анимации появления модальных окон и тостов */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-in-up {
+      animation: fadeInUp 0.22s ease-out forwards;
+    }
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .animate-modal-in {
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Тонкий скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Скрытие скроллбара для горизонтальных пиллсов на мобильных */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased">
+
+  <!-- ===================== HEADER & NAVIGATION ===================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Логотип -->
+        <button
+          onclick="switchView('vacancies')"
+          class="flex items-center gap-2.5 text-left group focus:outline-none shrink-0"
+        >
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-sm shadow-indigo-200 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div>
+            <div class="font-bold text-lg leading-tight tracking-tight text-slate-900">
+              Job<span class="text-indigo-600">Start</span>
+            </div>
+            <div class="text-[11px] font-medium text-slate-500 hidden sm:block leading-none mt-0.5">
+              Твоя первая стажировка
+            </div>
+          </div>
+        </button>
+
+        <!-- Навигация (десктоп) -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/60">
+          <button
+            data-nav="vacancies"
+            onclick="switchView('vacancies')"
+            class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            Вакансии
+          </button>
+          <button
+            data-nav="favorites"
+            onclick="switchView('favorites')"
+            class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            Избранное
+            <span id="nav-fav-badge" class="hidden text-xs font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white leading-none min-w-[20px] text-center">0</span>
+          </button>
+          <button
+            data-nav="employer"
+            onclick="switchView('employer')"
+            class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            Кабинет работодателя
+            <span id="nav-apps-badge" class="hidden text-xs font-bold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white leading-none min-w-[20px] text-center">0</span>
+          </button>
+        </nav>
+
+        <!-- Кнопка быстрого действия (справа) -->
+        <div class="flex items-center gap-2">
+          <button
+            onclick="openVacancyFormModal()"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.98] transition-all shadow-sm shadow-indigo-200"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Разместить
+          </button>
+        </div>
+      </div>
+
+      <!-- Навигация (мобильная) -->
+      <div class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto no-scrollbar">
+        <button
+          data-nav="vacancies"
+          onclick="switchView('vacancies')"
+          class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+        >
+          Вакансии
+        </button>
+        <button
+          data-nav="favorites"
+          onclick="switchView('favorites')"
+          class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+        >
+          Избранное
+          <span id="nav-fav-badge-mobile" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white leading-none">0</span>
+        </button>
+        <button
+          data-nav="employer"
+          onclick="switchView('employer')"
+          class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+        >
+          Работодателю
+          <span id="nav-apps-badge-mobile" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white leading-none">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN CONTENT ===================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: ВАКАНСИИ ==================== -->
+    <section id="view-vacancies" class="space-y-6">
+      <!-- Hero / Search Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-700 p-6 sm:p-8 lg:p-10 text-white shadow-lg shadow-indigo-200/50">
+        <!-- Декоративные элементы -->
+        <div class="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-blue-400/20 blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium text-indigo-50 mb-4 border border-white/15">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Старт карьеры без опыта работы
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Найди свою первую стажировку в IT и digital
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-indigo-100 max-w-2xl">
+            Проверенные предложения от компаний Алматы, Астаны и с удалённым форматом. Сохраняйте вакансии и откликайтесь в пару кликов.
+          </p>
+
+          <!-- Поисковая строка -->
+          <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              </svg>
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Должность, компания или навык (например: React, Python, Figma)..."
+                class="w-full pl-11 pr-10 py-3.5 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm font-medium focus:outline-none focus:ring-4 focus:ring-white/30 shadow-sm"
+                oninput="handleSearchInput(this.value)"
+              />
+              <button
+                id="clear-search-btn"
+                onclick="clearSearch()"
+                class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                title="Очистить поиск"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <button
+              onclick="scrollToVacancies()"
+              class="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-colors shadow-sm shrink-0"
+            >
+              Найти стажировку
+            </button>
+          </div>
+
+          <!-- Быстрые фильтры по направлениям -->
+          <div id="direction-pills" class="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <!-- Заполняется через JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Панель фильтров и сортировки -->
+      <div id="vacancies-controls" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="text-sm font-semibold text-slate-700">
+            Найдено: <span id="vacancies-count" class="text-indigo-600">0</span>
+          </div>
+          <span class="hidden sm:inline-block text-slate-300">|</span>
+          <div class="flex items-center gap-2">
+            <label for="filter-format" class="text-xs font-medium text-slate-500">Формат:</label>
+            <select
+              id="filter-format"
+              onchange="setFilterFormat(this.value)"
+              class="text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            >
+              <option value="Все">Любой</option>
+              <option value="Удалённо">Удалённо</option>
+              <option value="Гибрид">Гибрид</option>
+              <option value="Офис">Офис</option>
+            </select>
+          </div>
+          <button
+            id="reset-filters-btn"
+            onclick="resetAllFilters()"
+            class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline px-2 py-1"
+          >
+            Сбросить фильтры
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 self-start md:self-auto">
+          <label for="sort-select" class="text-xs font-medium text-slate-500">Сортировка:</label>
+          <select
+            id="sort-select"
+            onchange="setSortBy(this.value)"
+            class="text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          >
+            <option value="newest">Сначала новые</option>
+            <option value="stipend">По стипендии (убыв.)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Сетка карточек вакансий -->
+      <div id="vacancies-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Заполняется через JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ИЗБРАННОЕ ==================== -->
+    <section id="view-favorites" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Избранные стажировки</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Вакансии, которые вы сохранили, чтобы не потерять и откликнуться позже.
+          </p>
+        </div>
+        <button
+          onclick="switchView('vacancies')"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors self-start sm:self-auto"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          К списку вакансий
+        </button>
+      </div>
+
+      <div id="favorites-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Заполняется через JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: КАБИНЕТ РАБОТОДАТЕЛЯ ==================== -->
+    <section id="view-employer" class="hidden space-y-6">
+      <!-- Заголовок -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Кабинет работодателя</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Управляйте стажировками, публикуйте новые предложения и обрабатывайте отклики кандидатов.
+          </p>
+        </div>
+        <button
+          onclick="openVacancyFormModal()"
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition-all active:scale-[0.98]"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          + Добавить стажировку
+        </button>
+      </div>
+
+      <!-- KPI Карточки -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Активные вакансии</div>
+            <div id="kpi-active" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Всего откликов</div>
+            <div id="kpi-applications" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">В избранном</div>
+            <div id="kpi-favorites" class="text-2xl font-extrabold text-slate-900 mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Таблица управления вакансиями -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-200/80 flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900">Ваши стажировки</h3>
+          <span id="employer-vacancies-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 шт.</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="px-5 sm:px-6 py-3.5">Стажировка / Компания</th>
+                <th class="px-4 py-3.5 hidden sm:table-cell">Направление</th>
+                <th class="px-4 py-3.5 hidden md:table-cell">Стипендия</th>
+                <th class="px-4 py-3.5">Статус</th>
+                <th class="px-4 py-3.5 text-center">Отклики</th>
+                <th class="px-5 sm:px-6 py-3.5 text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="employer-vacancies-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Заполняется через JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Раздел откликов кандидатов -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Отклики кандидатов</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Сюда попадают все отклики, отправленные с главной страницы</p>
+          </div>
+          <span id="employer-apps-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 self-start sm:self-auto">0 откликов</span>
+        </div>
+        <div id="employer-applications-list" class="divide-y divide-slate-100">
+          <!-- Заполняется через JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="border-t border-slate-200/80 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800">Job<span class="text-indigo-600">Start</span></span>
+        <span>— платформа поиска первых стажировок</span>
+      </div>
+      <div class="flex items-center gap-4 text-xs">
+        <button onclick="resetDemoData()" class="hover:text-indigo-600 underline transition-colors">
+          Сбросить демо-данные
+        </button>
+        <span>© 2026 JobStart</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== MODAL: ПОДРОБНЕЕ О ВАКАНСИИ + ОТКЛИК ===================== -->
+  <div id="modal-detail" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-modal-in">
+      <!-- Шапка модалки -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/60">
+        <div>
+          <div id="detail-badges" class="flex flex-wrap items-center gap-2 mb-2"></div>
+          <h3 id="detail-title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug"></h3>
+          <p id="detail-company" class="text-sm font-medium text-slate-600 mt-0.5"></p>
+        </div>
+        <button
+          onclick="closeModal('modal-detail')"
+          class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors shrink-0"
+          aria-label="Закрыть"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Контент модалки -->
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Ключевые параметры -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 rounded-xl p-4 border border-slate-100">
+          <div>
+            <div class="text-[11px] font-medium text-slate-400 uppercase">Стипендия</div>
+            <div id="detail-stipend" class="text-sm font-bold text-emerald-700 mt-0.5"></div>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-400 uppercase">Формат</div>
+            <div id="detail-format" class="text-sm font-semibold text-slate-800 mt-0.5"></div>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-400 uppercase">Город</div>
+            <div id="detail-city" class="text-sm font-semibold text-slate-800 mt-0.5"></div>
+          </div>
+          <div>
+            <div class="text-[11px] font-medium text-slate-400 uppercase">Опыт</div>
+            <div class="text-sm font-semibold text-slate-800 mt-0.5">Без опыта</div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-1.5">О стажировке</h4>
+          <p id="detail-description" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div id="detail-req-block">
+          <h4 class="text-sm font-bold text-slate-900 mb-1.5">Требования</h4>
+          <p id="detail-requirements" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div id="detail-cond-block">
+          <h4 class="text-sm font-bold text-slate-900 mb-1.5">Условия</h4>
+          <p id="detail-conditions" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-900 mb-2">Ключевые навыки</h4>
+          <div id="detail-skills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Форма отклика (скрывается/показывается) -->
+        <div id="apply-form-container" class="hidden pt-4 border-t border-slate-200">
+          <h4 class="text-base font-bold text-slate-900 mb-3">Откликнуться на стажировку</h4>
+          <form id="apply-form" onsubmit="submitApplication(event)" class="space-y-3">
+            <input type="hidden" id="apply-vacancy-id" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Ваше имя *</label>
+                <input
+                  id="apply-name"
+                  type="text"
+                  required
+                  placeholder="Айгерим Нурланова"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email или Telegram *</label>
+                <input
+                  id="apply-contact"
+                  type="text"
+                  required
+                  placeholder="@username или email@mail.com"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Короткое сообщение *</label>
+              <textarea
+                id="apply-message"
+                rows="3"
+                required
+                placeholder="Расскажите немного о себе, учебных проектах или оставьте ссылку на GitHub/портфолио..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
+              ></textarea>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onclick="toggleApplyForm(false)"
+                class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                Отмена
+              </button>
+              <button
+                type="submit"
+                class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
+              >
+                Отправить отклик
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Футер модалки -->
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3">
+        <button
+          id="detail-fav-btn"
+          onclick="toggleFavoriteFromModal()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition-colors"
+        >
+          <!-- Заполняется через JS -->
+        </button>
+        <button
+          id="detail-apply-btn"
+          onclick="toggleApplyForm(true)"
+          class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition-all"
+        >
+          Откликнуться
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: ДОБАВИТЬ / РЕДАКТИРОВАТЬ ВАКАНСИЮ ===================== -->
+  <div id="modal-vacancy-form" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-modal-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <h3 id="vacancy-form-title" class="text-lg font-bold text-slate-900">Новая стажировка</h3>
+        <button
+          onclick="closeModal('modal-vacancy-form')"
+          class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="vacancy-form" onsubmit="saveVacancy(event)" class="p-6 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="vf-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Название стажировки *</label>
+            <input
+              id="vf-title"
+              type="text"
+              required
+              placeholder="Стажёр Frontend-разработчик (React)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Компания *</label>
+            <input
+              id="vf-company"
+              type="text"
+              required
+              placeholder="Kolesa Group"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Город</label>
+            <input
+              id="vf-city"
+              type="text"
+              placeholder="Алматы"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Направление *</label>
+            <select
+              id="vf-direction"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            >
+              <option value="Frontend">Frontend</option>
+              <option value="Backend">Backend</option>
+              <option value="Design">Design</option>
+              <option value="Data & AI">Data & AI</option>
+              <option value="Marketing">Marketing</option>
+              <option value="QA">QA</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Формат работы *</label>
+            <select
+              id="vf-format"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            >
+              <option value="Удалённо">Удалённо</option>
+              <option value="Гибрид">Гибрид</option>
+              <option value="Офис">Офис</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Стипендия (в ₸, или оставьте пустым)</label>
+            <input
+              id="vf-stipend"
+              type="number"
+              min="0"
+              step="5000"
+              placeholder="150000"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Навыки (через запятую) *</label>
+            <input
+              id="vf-skills"
+              type="text"
+              required
+              placeholder="HTML, CSS, JavaScript, React, Git"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Описание стажировки *</label>
+            <textarea
+              id="vf-description"
+              rows="3"
+              required
+              placeholder="Чем будет заниматься стажёр, над какими задачами работать..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
+            ></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Требования</label>
+            <textarea
+              id="vf-requirements"
+              rows="2"
+              placeholder="Базовые знания, желание учиться..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
+            ></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Условия</label>
+            <textarea
+              id="vf-conditions"
+              rows="2"
+              placeholder="Гибкий график, менторство, возможность трудоустройства..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeModal('modal-vacancy-form')"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            Отмена
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
+          >
+            Опубликовать
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ ===================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-modal-in">
+      <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Удалить стажировку?</h3>
+      <p id="confirm-text" class="text-sm text-slate-500 mt-1.5">Это действие нельзя отменить. Вакансия исчезнет из списка.</p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button
+          onclick="closeModal('modal-confirm')"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+        >
+          Отмена
+        </button>
+        <button
+          id="confirm-yes-btn"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+        >
+          Удалить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST CONTAINER ===================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================== JAVASCRIPT ===================== -->
+  <script>
+    // Ключи localStorage
+    const STORAGE_KEYS = {
+      VACANCIES: 'jobstart_vacancies_v1',
+      FAVORITES: 'jobstart_favorites_v1',
+      APPLICATIONS: 'jobstart_applications_v1',
+    };
+
+    // Направления для фильтров
+    const DIRECTIONS = ['Все', 'Frontend', 'Backend', 'Design', 'Data & AI', 'Marketing', 'QA'];
+
+    // Начальные демо-данные (10 реалистичных стажировок в Казахстане)
+    const DEFAULT_VACANCIES = [
+      {
+        id: 'vac-1',
+        title: 'Стажёр Frontend-разработчик (React)',
+        company: 'Kolesa Group',
+        city: 'Алматы',
+        direction: 'Frontend',
+        format: 'Гибрид',
+        stipend: 180000,
+        skills: ['HTML', 'CSS', 'JavaScript', 'React', 'Git'],
+        description: 'Присоединяйтесь к команде разработки веб-интерфейсов. Вы будете участвовать в создании новых компонентов, улучшении UX и исправлении багов вместе с опытным ментором.',
+        requirements: '• Уверенные знания HTML5, CSS3, ES6+\n• Базовый опыт работы с React и Git\n• Понимание адаптивной вёрстки\n• Готовность уделять от 30 часов в неделю',
+        conditions: '• Оплачиваемая стажировка 3 месяца\n• Личный ментор из команды Senior-разработчиков\n• Офис в центре Алматы + 2 дня удалёнки\n• Оффер лучшим стажёрам в штат',
+        status: 'active',
+        createdAt: '2026-12-22T10:00:00Z',
+      },
+      {
+        id: 'vac-2',
+        title: 'Python / Backend Intern',
+        company: 'Kaspi Tech',
+        city: 'Алматы',
+        direction: 'Backend',
+        format: 'Офис',
+        stipend: 200000,
+        skills: ['Python', 'SQL', 'FastAPI', 'Docker'],
+        description: 'Ищем начинающего backend-разработчика для участия в разработке микросервисов и внутренних инструментов автоматизации.',
+        requirements: '• Базовые знания Python 3 и ООП\n• Понимание реляционных баз данных (SQL)\n• Будет плюсом опыт с FastAPI или Django',
+        conditions: '• Стипендия 200 000 ₸ на руки\n• Бесплатные обеды и кофе в офисе\n• Обучение и код-ревью каждую неделю',
+        status: 'active',
+        createdAt: '2026-12-21T14:30:00Z',
+      },
+      {
+        id: 'vac-3',
+        title: 'Стажёр UI/UX дизайнер',
+        company: 'Choco Family',
+        city: 'Алматы',
+        direction: 'Design',
+        format: 'Гибрид',
+        stipend: 150000,
+        skills: ['Figma', 'UI Kit', 'Prototyping', 'UX Research'],
+        description: 'Помогайте продуктовым дизайнерам проектировать интерфейсы мобильных приложений, собирать прототипы и поддерживать дизайн-систему.',
+        requirements: '• Уверенное владение Figma (Auto Layout, компоненты)\n• Наличие 2–3 учебных проектов или кейсов на Behance\n• Внимание к деталям и типографике',
+        conditions: '• Гибкий график (можно совмещать с учёбой)\n• Наставничество от арт-директора\n• Реальные задачи в портфолио',
+        status: 'active',
+        createdAt: '2026-12-20T09:15:00Z',
+      },
+      {
+        id: 'vac-4',
+        title: 'Data Science / AI Intern',
+        company: 'Beeline Kazakhstan',
+        city: 'Астана',
+        direction: 'Data & AI',
+        format: 'Удалённо',
+        stipend: 220000,
+        skills: ['Python', 'Pandas', 'SQL', 'Machine Learning'],
+        description: 'Работа с большими данными, построение прогнозных моделей и помощь в разработке AI-ассистентов для клиентского сервиса.',
+        requirements: '• Знание Python, Pandas, NumPy\n• Понимание основ статистики и ML\n• Умение писать SQL-запросы',
+        conditions: '• Полностью удалённый формат\n• Доступ к обучающим курсам и вычислительным ресурсам\n• Возможность перехода на позицию Junior DS',
+        status: 'active',
+        createdAt: '2026-12-19T16:45:00Z',
+      },
+      {
+        id: 'vac-5',
+        title: 'Стажёр QA Engineer (Manual)',
+        company: 'Freedom Finance',
+        city: 'Алматы',
+        direction: 'QA',
+        format: 'Гибрид',
+        stipend: 140000,
+        skills: ['Test Cases', 'Postman', 'Jira', 'DevTools'],
+        description: 'Тестирование веб-приложений и мобильных сервисов, составление чек-листов и баг-репортов, взаимодействие с разработчиками.',
+        requirements: '• Понимание жизненного цикла разработки и тестирования ПО\n• Умение работать с DevTools и Postman (базово)\n• Аналитический склад ума',
+        conditions: '• Оплачиваемая стажировка с первого дня\n• Дружная команда QA\n• Сертификат и рекомендательное письмо по итогам',
+        status: 'active',
+        createdAt: '2026-12-18T11:20:00Z',
+      },
+      {
+        id: 'vac-6',
+        title: 'Digital Marketing Intern',
+        company: 'Arbuz.kz',
+        city: 'Алматы',
+        direction: 'Marketing',
+        format: 'Удалённо',
+        stipend: 120000,
+        skills: ['SMM', 'Copywriting', 'Analytics', 'Таргет'],
+        description: 'Помощь в запуске рекламных кампаний, подготовке контента для соцсетей, анализе вовлечённости и работе с блогерами.',
+        requirements: '• Грамотная письменная речь (русский/казахский)\n• Интерес к digital-маркетингу и e-commerce\n• Базовые навыки работы в Excel/Google Sheets',
+        conditions: '• Удалённая работа 4–6 часов в день\n• Обучение работе с рекламными кабинетами\n• Промокоды и бонусы компании',
+        status: 'active',
+        createdAt: '2026-12-17T13:00:00Z',
+      },
+      {
+        id: 'vac-7',
+        title: 'Стажёр Frontend (Vue.js / Tailwind)',
+        company: 'Aviata / Chocotravel',
+        city: 'Астана',
+        direction: 'Frontend',
+        format: 'Удалённо',
+        stipend: 160000,
+        skills: ['Vue.js', 'Tailwind CSS', 'TypeScript', 'REST API'],
+        description: 'Разработка и поддержка пользовательских интерфейсов сервиса бронирования билетов. Участие в спринтах по Scrum.',
+        requirements: '• Базовые знания JavaScript и Vue.js 3\n• Опыт вёрстки на Tailwind CSS или аналогах\n• Желание изучать TypeScript',
+        conditions: '• 100% удалёнка\n• Оплачиваемая стажировка 3 месяца\n• Работа в сильной продуктовой команде',
+        status: 'active',
+        createdAt: '2026-12-16T08:30:00Z',
+      },
+      {
+        id: 'vac-8',
+        title: 'Стажёр Go / Node.js разработчик',
+        company: 'Halyk Market',
+        city: 'Алматы',
+        direction: 'Backend',
+        format: 'Гибрид',
+        stipend: 190000,
+        skills: ['Node.js', 'PostgreSQL', 'Git', 'REST API'],
+        description: 'Разработка API для маркетплейса, оптимизация запросов к базе данных, написание unit-тестов.',
+        requirements: '• Знание основ JavaScript/TypeScript (Node.js) или Go\n• Базовое понимание HTTP, REST и PostgreSQL',
+        conditions: '• Гибридный график\n• Ментор и план развития на 3 месяца\n• Современный офис и корпоративная библиотека',
+        status: 'active',
+        createdAt: '2026-12-15T15:10:00Z',
+      },
+      {
+        id: 'vac-9',
+        title: 'Стажёр аналитик данных (BI)',
+        company: '1Fit',
+        city: 'Алматы',
+        direction: 'Data & AI',
+        format: 'Офис',
+        stipend: 170000,
+        skills: ['SQL', 'Excel', 'Power BI', 'Python'],
+        description: 'Сбор и визуализация продуктовых метрик, создание дашбордов для менеджеров и участие в A/B-тестах.',
+        requirements: '• Хорошее знание Excel/Google Sheets и базовый SQL\n• Интерес к визуализации данных (Power BI / Tableau / Looker)',
+        conditions: '• Бесплатный абонемент 1Fit\n• Молодая команда стартапа\n• Быстрый рост до Junior-аналитика',
+        status: 'active',
+        createdAt: '2026-12-14T12:00:00Z',
+      },
+      {
+        id: 'vac-10',
+        title: 'Graphic & Motion Designer Intern',
+        company: 'QazTech Digital',
+        city: 'Астана',
+        direction: 'Design',
+        format: 'Удалённо',
+        stipend: null,
+        skills: ['Figma', 'Photoshop', 'After Effects', 'Illustrator'],
+        description: 'Создание креативов для соцсетей, презентаций для партнёров и простых анимированных баннеров.',
+        requirements: '• Владение Figma / Photoshop\n• Базовое понимание композиции и цвета\n• Будет плюсом опыт в After Effects',
+        conditions: '• Неоплачиваемая учебная стажировка (1 месяц) с возможностью перехода на оплачиваемый контракт\n• Полностью удалённо\n• Пополнение портфолио',
+        status: 'active',
+        createdAt: '2026-12-13T10:00:00Z',
+      },
+    ];
+
+    const DEFAULT_APPLICATIONS = [
+      {
+        id: 'app-1',
+        vacancyId: 'vac-1',
+        vacancyTitle: 'Стажёр Frontend-разработчик (React)',
+        candidateName: 'Данияр Сериков',
+        contact: '@daniyar_dev',
+        message: 'Привет! Изучаю React 6 месяцев, сделал свой pet-проект на Tailwind. Буду рад пройти стажировку!',
+        status: 'Новый',
+        createdAt: '2026-12-22T18:20:00Z',
+      },
+    ];
+
+    // Состояние приложения
+    let state = {
+      view: 'vacancies',
+      vacancies: [],
+      favorites: [],
+      applications: [],
+      filters: {
+        search: '',
+        direction: 'Все',
+        format: 'Все',
+        sortBy: 'newest',
+      },
+      currentDetailVacancyId: null,
+    };
+
+    // ===================== LOCAL STORAGE =====================
+    function loadState() {
+      try {
+        const savedVac = localStorage.getItem(STORAGE_KEYS.VACANCIES);
+        const savedFav = localStorage.getItem(STORAGE_KEYS.FAVORITES);
+        const savedApps = localStorage.getItem(STORAGE_KEYS.APPLICATIONS);
+
+        state.vacancies = savedVac ? JSON.parse(savedVac) : [...DEFAULT_VACANCIES];
+        state.favorites = savedFav ? JSON.parse(savedFav) : ['vac-1', 'vac-3'];
+        state.applications = savedApps ? JSON.parse(savedApps) : [...DEFAULT_APPLICATIONS];
+      } catch (e) {
+        console.error('Ошибка загрузки localStorage:', e);
+        state.vacancies = [...DEFAULT_VACANCIES];
+        state.favorites = [];
+        state.applications = [];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.VACANCIES, JSON.stringify(state.vacancies));
+        localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(state.favorites));
+        localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(state.applications));
+      } catch (e) {
+        console.error('Ошибка сохранения localStorage:', e);
+      }
+    }
+
+    function resetDemoData() {
+      state.vacancies = [...DEFAULT_VACANCIES];
+      state.favorites = ['vac-1', 'vac-3'];
+      state.applications = [...DEFAULT_APPLICATIONS];
+      saveState();
+      renderAll();
+      showToast('Демо-данные успешно сброшены', 'info');
+    }
+
+    // ===================== УТИЛИТЫ =====================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatStipend(amount) {
+      if (amount === null || amount === undefined || amount === '' || Number(amount) === 0) {
+        return 'Не указано';
+      }
+      return Number(amount).toLocaleString('ru-RU') + ' ₸';
+    }
+
+    function formatDate(isoStr) {
+      const date = new Date(isoStr);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return 'Сегодня';
+      if (diffDays === 1) return 'Вчера';
+      if (diffDays < 5) return `${diffDays} дня назад`;
+      return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    }
+
+    function getDirectionBadgeClass(dir) {
+      const map = {
+        Frontend: 'bg-blue-50 text-blue-700 border-blue-200/70',
+        Backend: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+        Design: 'bg-purple-50 text-purple-700 border-purple-200/70',
+        'Data & AI': 'bg-cyan-50 text-cyan-700 border-cyan-200/70',
+        Marketing: 'bg-amber-50 text-amber-700 border-amber-200/70',
+        QA: 'bg-teal-50 text-teal-700 border-teal-200/70',
+      };
+      return map[dir] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function getFormatBadgeClass(fmt) {
+      const map = {
+        'Удалённо': 'bg-emerald-50 text-emerald-700',
+        'Гибрид': 'bg-amber-50 text-amber-700',
+        'Офис': 'bg-slate-100 text-slate-700',
+      };
+      return map[fmt] || 'bg-slate-100 text-slate-700';
+    }
+
+    function getAppStatusClass(status) {
+      const map = {
+        'Новый': 'bg-blue-50 text-blue-700 border-blue-200',
+        'На рассмотрении': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Приглашён': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Отказ': 'bg-rose-50 text-rose-700 border-rose-200',
+      };
+      return map[status] || 'bg-slate-50 text-slate-700 border-slate-200';
+    }
+
+    // ===================== НАВИГАЦИЯ =====================
+    function switchView(viewName) {
+      state.view = viewName;
+      document.getElementById('view-vacancies').classList.toggle('hidden', viewName !== 'vacancies');
+      document.getElementById('view-favorites').classList.toggle('hidden', viewName !== 'favorites');
+      document.getElementById('view-employer').classList.toggle('hidden', viewName !== 'employer');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.dataset.nav === viewName;
+        if (isActive) {
+          btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900', 'bg-slate-100/70');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function updateNavBadges() {
+      const activeFavCount = state.favorites.filter((id) =>
+        state.vacancies.some((v) => v.id === id)
+      ).length;
+      const newAppsCount = state.applications.filter((a) => a.status === 'Новый').length;
+
+      ['nav-fav-badge', 'nav-fav-badge-mobile'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = activeFavCount;
+        el.classList.toggle('hidden', activeFavCount === 0);
+      });
+
+      ['nav-apps-badge', 'nav-apps-badge-mobile'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = newAppsCount;
+        el.classList.toggle('hidden', newAppsCount === 0);
+      });
+    }
+
+    // ===================== ФИЛЬТРЫ И ПОИСК =====================
+    function renderDirectionPills() {
+      const container = document.getElementById('direction-pills');
+      container.innerHTML = DIRECTIONS.map((dir) => {
+        const active = state.filters.direction === dir;
+        return `
+          <button
+            onclick="setFilterDirection('${dir}')"
+            class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+              active
+                ? 'bg-white text-indigo-700 border-white shadow-sm'
+                : 'bg-white/10 text-indigo-50 border-white/20 hover:bg-white/20'
+            }"
+          >
+            ${escapeHtml(dir)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleSearchInput(val) {
+      state.filters.search = val;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !val);
+      renderVacancies();
+      updateResetButton();
+    }
+
+    function clearSearch() {
+      state.filters.search = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderVacancies();
+      updateResetButton();
+    }
+
+    function setFilterDirection(dir) {
+      state.filters.direction = dir;
+      renderDirectionPills();
+      renderVacancies();
+      updateResetButton();
+    }
+
+    function setFilterFormat(fmt) {
+      state.filters.format = fmt;
+      renderVacancies();
+      updateResetButton();
+    }
+
+    function setSortBy(sortVal) {
+      state.filters.sortBy = sortVal;
+      renderVacancies();
+    }
+
+    function resetAllFilters() {
+      state.filters = { search: '', direction: 'Все', format: 'Все', sortBy: 'newest' };
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      document.getElementById('filter-format').value = 'Все';
+      document.getElementById('sort-select').value = 'newest';
+      renderDirectionPills();
+      renderVacancies();
+      updateResetButton();
+    }
+
+    function updateResetButton() {
+      const hasFilters =
+        state.filters.search.trim() !== '' ||
+        state.filters.direction !== 'Все' ||
+        state.filters.format !== 'Все';
+      document.getElementById('reset-filters-btn').classList.toggle('hidden', !hasFilters);
+    }
+
+    function scrollToVacancies() {
+      document.getElementById('vacancies-controls').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function getFilteredVacancies() {
+      const q = state.filters.search.trim().toLowerCase();
+      let list = state.vacancies.filter((v) => v.status === 'active');
+
+      if (state.filters.direction !== 'Все') {
+        list = list.filter((v) => v.direction === state.filters.direction);
+      }
+      if (state.filters.format !== 'Все') {
+        list = list.filter((v) => v.format === state.filters.format);
+      }
+      if (q) {
+        list = list.filter(
+          (v) =>
+            v.title.toLowerCase().includes(q) ||
+            v.company.toLowerCase().includes(q) ||
+            v.direction.toLowerCase().includes(q) ||
+            v.skills.some((s) => s.toLowerCase().includes(q))
+        );
+      }
+
+      if (state.filters.sortBy === 'stipend') {
+        list.sort((a, b) => (Number(b.stipend) || 0) - (Number(a.stipend) || 0));
+      } else {
+        list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      }
+
+      return list;
+    }
+
+    // ===================== РЕНДЕР КАРТОЧКИ ВАКАНСИИ =====================
+    function createVacancyCardHtml(v) {
+      const isFav = state.favorites.includes(v.id);
+      const skillsHtml = v.skills
+        .slice(0, 4)
+        .map(
+          (s) =>
+            `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(s)}</span>`
+        )
+        .join('');
+      const extraSkills =
+        v.skills.length > 4
+          ? `<span class="px-2 py-1 rounded-lg bg-slate-50 text-slate-400 text-[11px] font-medium">+${v.skills.length - 4}</span>`
+          : '';
+
+      return `
+        <article class="group bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col h-full">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${getDirectionBadgeClass(v.direction)}">
+                ${escapeHtml(v.direction)}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${getFormatBadgeClass(v.format)}">
+                ${escapeHtml(v.format)}
+              </span>
+            </div>
+            <button
+              onclick="toggleFavorite('${v.id}')"
+              class="p-2 -m-1 rounded-xl transition-colors ${
+                isFav
+                  ? 'text-rose-500 bg-rose-50 hover:bg-rose-100'
+                  : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'
+              }"
+              title="${isFav ? 'Убрать из избранного' : 'Добавить в избранное'}"
+              aria-label="${isFav ? 'Убрать из избранного' : 'Добавить в избранное'}"
+            >
+              <svg class="w-5 h-5" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="mt-3">
+            <h3
+              onclick="openDetailModal('${v.id}')"
+              class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors cursor-pointer leading-snug line-clamp-2"
+            >
+              ${escapeHtml(v.title)}
+            </h3>
+            <div class="mt-1.5 flex items-center gap-2 text-sm text-slate-600 font-medium">
+              <span>${escapeHtml(v.company)}</span>
+              <span class="text-slate-300">•</span>
+              <span class="text-slate-500 text-xs">${escapeHtml(v.city || 'Казахстан')}</span>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between">
+            <span class="text-sm font-bold ${v.stipend ? 'text-emerald-700' : 'text-slate-500'}">
+              ${formatStipend(v.stipend)}
+            </span>
+            <span class="text-[11px] font-medium text-slate-400">
+              Без опыта
+            </span>
+          </div>
+
+          <p class="mt-3 text-xs sm:text-sm text-slate-500 line-clamp-2 leading-relaxed">
+            ${escapeHtml(v.description)}
+          </p>
+
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            ${skillsHtml}
+            ${extraSkills}
+          </div>
+
+          <div class="mt-auto pt-4 flex items-center justify-between border-t border-slate-100 mt-5">
+            <span class="text-[11px] font-medium text-slate-400">${formatDate(v.createdAt)}</span>
+            <button
+              onclick="openDetailModal('${v.id}')"
+              class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-semibold transition-colors"
+            >
+              Подробнее
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderVacancies() {
+      const grid = document.getElementById('vacancies-grid');
+      const countEl = document.getElementById('vacancies-count');
+      const list = getFilteredVacancies();
+      countEl.textContent = list.length;
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">По вашему запросу ничего не найдено</h3>
+            <p class="text-sm text-slate-500 mt-1">Попробуйте изменить ключевые слова или сбросить фильтры.</p>
+            <button
+              onclick="resetAllFilters()"
+              class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
+            >
+              Сбросить фильтры
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map(createVacancyCardHtml).join('');
+    }
+
+    function renderFavorites() {
+      const grid = document.getElementById('favorites-grid');
+      const favVacancies = state.vacancies.filter((v) => state.favorites.includes(v.id));
+
+      if (favVacancies.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 text-rose-400 flex items-center justify-center mb-4">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">В избранном пока пусто</h3>
+            <p class="text-sm text-slate-500 mt-1">Нажмите на сердечко на любой понравившейся стажировке, чтобы сохранить её здесь.</p>
+            <button
+              onclick="switchView('vacancies')"
+              class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors"
+            >
+              Перейти к вакансиям
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = favVacancies.map(createVacancyCardHtml).join('');
+    }
+
+    // ===================== КАБИНЕТ РАБОТОДАТЕЛЯ =====================
+    function renderEmployer() {
+      const activeCount = state.vacancies.filter((v) => v.status === 'active').length;
+      const totalApps = state.applications.length;
+      const totalFavs = state.favorites.filter((id) => state.vacancies.some((v) => v.id === id)).length;
+
+      document.getElementById('kpi-active').textContent = activeCount;
+      document.getElementById('kpi-applications').textContent = totalApps;
+      document.getElementById('kpi-favorites').textContent = totalFavs;
+      document.getElementById('employer-vacancies-count').textContent = `${state.vacancies.length} шт.`;
+      document.getElementById('employer-apps-count').textContent = `${totalApps} отклик${getPlural(totalApps, '', 'а', 'ов')}`;
+
+      // Таблица вакансий
+      const tbody = document.getElementById('employer-vacancies-tbody');
+      if (state.vacancies.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="px-6 py-10 text-center text-slate-500 text-sm">
+              У вас пока нет опубликованных стажировок. Нажмите «+ Добавить стажировку».
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = state.vacancies
+          .map((v) => {
+            const appsCount = state.applications.filter((a) => a.vacancyId === v.id).length;
+            const isActive = v.status === 'active';
+            return `
+              <tr class="hover:bg-slate-50/80 transition-colors">
+                <td class="px-5 sm:px-6 py-4">
+                  <div class="font-semibold text-slate-900">${escapeHtml(v.title)}</div>
+                  <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(v.company)} • ${escapeHtml(v.city || 'Казахстан')} • ${escapeHtml(v.format)}</div>
+                </td>
+                <td class="px-4 py-4 hidden sm:table-cell">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getDirectionBadgeClass(v.direction)}">
+                    ${escapeHtml(v.direction)}
+                  </span>
+                </td>
+                <td class="px-4 py-4 hidden md:table-cell font-medium text-slate-700 whitespace-nowrap">
+                  ${formatStipend(v.stipend)}
+                </td>
+                <td class="px-4 py-4">
+                  <button
+                    onclick="toggleVacancyStatus('${v.id}')"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }"
+                    title="Нажмите, чтобы переключить статус"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                    ${isActive ? 'Активна' : 'В архиве'}
+                  </button>
+                </td>
+                <td class="px-4 py-4 text-center">
+                  <span class="inline-flex items-center justify-center min-w-[26px] px-2 py-0.5 rounded-full text-xs font-bold ${
+                    appsCount > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500'
+                  }">
+                    ${appsCount}
+                  </span>
+                </td>
+                <td class="px-5 sm:px-6 py-4 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <button
+                      onclick="openVacancyFormModal('${v.id}')"
+                      class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                      title="Редактировать"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    <button
+                      onclick="confirmDeleteVacancy('${v.id}')"
+                      class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      title="Удалить"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // Список откликов
+      const appsContainer = document.getElementById('employer-applications-list');
+      if (state.applications.length === 0) {
+        appsContainer.innerHTML = `
+          <div class="p-10 text-center text-slate-500 text-sm">
+            Пока нет откликов. Отправьте тестовый отклик с вкладки «Вакансии», чтобы увидеть его здесь!
+          </div>
+        `;
+      } else {
+        const sortedApps = [...state.applications].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        appsContainer.innerHTML = sortedApps
+          .map(
+            (app) => `
+            <div class="p-5 sm:px-6 hover:bg-slate-50/60 transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="space-y-1.5 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(app.candidateName)}</span>
+                  <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                    ${escapeHtml(app.contact)}
+                  </span>
+                  <span class="text-xs text-slate-400">• ${formatDate(app.createdAt)}</span>
+                </div>
+                <div class="text-xs font-semibold text-slate-500">
+                  Вакансия: <span class="text-slate-800">${escapeHtml(app.vacancyTitle)}</span>
+                </div>
+                <p class="text-sm text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-3 mt-2 leading-relaxed">
+                  ${escapeHtml(app.message)}
+                </p>
+              </div>
+              <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                <label class="text-[11px] font-semibold text-slate-400 uppercase hidden sm:block">Статус</label>
+                <select
+                  onchange="updateApplicationStatus('${app.id}', this.value)"
+                  class="text-xs font-semibold rounded-xl px-3 py-2 border cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/30 ${getAppStatusClass(app.status)}"
+                >
+                  <option value="Новый" ${app.status === 'Новый' ? 'selected' : ''}>Новый</option>
+                  <option value="На рассмотрении" ${app.status === 'На рассмотрении' ? 'selected' : ''}>На рассмотрении</option>
+                  <option value="Приглашён" ${app.status === 'Приглашён' ? 'selected' : ''}>Приглашён</option>
+                  <option value="Отказ" ${app.status === 'Отказ' ? 'selected' : ''}>Отказ</option>
+                </select>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    function getPlural(n, one, few, many) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return one;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+      return many;
+    }
+
+    // ===================== ДЕЙСТВИЯ: ИЗБРАННОЕ =====================
+    function toggleFavorite(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx > -1) {
+        state.favorites.splice(idx, 1);
+        showToast('Удалено из избранного', 'info');
+      } else {
+        state.favorites.push(id);
+        showToast('Добавлено в избранное', 'success');
+      }
+      saveState();
+      renderAll();
+      if (state.currentDetailVacancyId === id) {
+        updateDetailFavButton(id);
+      }
+    }
+
+    function toggleFavoriteFromModal() {
+      if (state.currentDetailVacancyId) {
+        toggleFavorite(state.currentDetailVacancyId);
+      }
+    }
+
+    // ===================== МОДАЛКА ПОДРОБНЕЕ + ОТКЛИК =====================
+    function openDetailModal(id) {
+      const v = state.vacancies.find((item) => item.id === id);
+      if (!v) return;
+      state.currentDetailVacancyId = id;
+
+      document.getElementById('detail-badges').innerHTML = `
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getDirectionBadgeClass(v.direction)}">${escapeHtml(v.direction)}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${getFormatBadgeClass(v.format)}">${escapeHtml(v.format)}</span>
+      `;
+      document.getElementById('detail-title').textContent = v.title;
+      document.getElementById('detail-company').textContent = `${v.company} • Опубликовано: ${formatDate(v.createdAt)}`;
+      document.getElementById('detail-stipend').textContent = formatStipend(v.stipend);
+      document.getElementById('detail-format').textContent = v.format;
+      document.getElementById('detail-city').textContent = v.city || 'Казахстан';
+      document.getElementById('detail-description').textContent = v.description;
+
+      const reqBlock = document.getElementById('detail-req-block');
+      if (v.requirements && v.requirements.trim()) {
+        reqBlock.classList.remove('hidden');
+        document.getElementById('detail-requirements').textContent = v.requirements;
+      } else {
+        reqBlock.classList.add('hidden');
+      }
+
+      const condBlock = document.getElementById('detail-cond-block');
+      if (v.conditions && v.conditions.trim()) {
+        condBlock.classList.remove('hidden');
+        document.getElementById('detail-conditions').textContent = v.conditions;
+      } else {
+        condBlock.classList.add('hidden');
+      }
+
+      document.getElementById('detail-skills').innerHTML = v.skills
+        .map((s) => `<span class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(s)}</span>`)
+        .join('');
+
+      document.getElementById('apply-vacancy-id').value = v.id;
+      toggleApplyForm(false);
+      updateDetailFavButton(id);
+      openModal('modal-detail');
+    }
+
+    function updateDetailFavButton(id) {
+      const btn = document.getElementById('detail-fav-btn');
+      const isFav = state.favorites.includes(id);
+      btn.innerHTML = `
+        <svg class="w-4 h-4 ${isFav ? 'text-rose-500' : 'text-slate-400'}" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+        ${isFav ? 'В избранном' : 'В избранное'}
+      `;
+    }
+
+    function toggleApplyForm(show) {
+      const formContainer = document.getElementById('apply-form-container');
+      const applyBtn = document.getElementById('detail-apply-btn');
+      if (show) {
+        formContainer.classList.remove('hidden');
+        applyBtn.classList.add('hidden');
+        formContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      } else {
+        formContainer.classList.add('hidden');
+        applyBtn.classList.remove('hidden');
+      }
+    }
+
+    function submitApplication(e) {
+      e.preventDefault();
+      const vacId = document.getElementById('apply-vacancy-id').value;
+      const vac = state.vacancies.find((v) => v.id === vacId);
+      if (!vac) return;
+
+      const newApp = {
+        id: 'app-' + Date.now(),
+        vacancyId: vac.id,
+        vacancyTitle: vac.title,
+        candidateName: document.getElementById('apply-name').value.trim(),
+        contact: document.getElementById('apply-contact').value.trim(),
+        message: document.getElementById('apply-message').value.trim(),
+        status: 'Новый',
+        createdAt: new Date().toISOString(),
+      };
+
+      state.applications.unshift(newApp);
+      saveState();
+      document.getElementById('apply-form').reset();
+      closeModal('modal-detail');
+      renderAll();
+      showToast('Отклик успешно отправлен работодателю!', 'success');
+    }
+
+    // ===================== ДЕЙСТВИЯ: СОЗДАНИЕ / РЕДАКТИРОВАНИЕ ВАКАНСИЙ =====================
+    function openVacancyFormModal(editId = null) {
+      const form = document.getElementById('vacancy-form');
+      form.reset();
+
+      if (editId) {
+        const v = state.vacancies.find((item) => item.id === editId);
+        if (!v) return;
+        document.getElementById('vacancy-form-title').textContent = 'Редактировать стажировку';
+        document.getElementById('vf-id').value = v.id;
+        document.getElementById('vf-title').value = v.title;
+        document.getElementById('vf-company').value = v.company;
+        document.getElementById('vf-city').value = v.city || '';
+        document.getElementById('vf-direction').value = v.direction;
+        document.getElementById('vf-format').value = v.format;
+        document.getElementById('vf-stipend').value = v.stipend || '';
+        document.getElementById('vf-skills').value = v.skills.join(', ');
+        document.getElementById('vf-description').value = v.description;
+        document.getElementById('vf-requirements').value = v.requirements || '';
+        document.getElementById('vf-conditions').value = v.conditions || '';
+      } else {
+        document.getElementById('vacancy-form-title').textContent = 'Новая стажировка';
+        document.getElementById('vf-id').value = '';
+      }
+
+      openModal('modal-vacancy-form');
+    }
+
+    function saveVacancy(e) {
+      e.preventDefault();
+      const id = document.getElementById('vf-id').value;
+      const stipendVal = document.getElementById('vf-stipend').value.trim();
+      const skillsArr = document
+        .getElementById('vf-skills')
+        .value.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const data = {
+        title: document.getElementById('vf-title').value.trim(),
+        company: document.getElementById('vf-company').value.trim(),
+        city: document.getElementById('vf-city').value.trim() || 'Казахстан',
+        direction: document.getElementById('vf-direction').value,
+        format: document.getElementById('vf-format').value,
+        stipend: stipendVal ? Number(stipendVal) : null,
+        skills: skillsArr.length ? skillsArr : ['Без опыта'],
+        description: document.getElementById('vf-description').value.trim(),
+        requirements: document.getElementById('vf-requirements').value.trim(),
+        conditions: document.getElementById('vf-conditions').value.trim(),
+      };
+
+      if (id) {
+        const idx = state.vacancies.findIndex((v) => v.id === id);
+        if (idx > -1) {
+          state.vacancies[idx] = { ...state.vacancies[idx], ...data };
+          showToast('Стажировка обновлена', 'success');
+        }
+      } else {
+        state.vacancies.unshift({
+          id: 'vac-' + Date.now(),
+          ...data,
+          status: 'active',
+          createdAt: new Date().toISOString(),
+        });
+        showToast('Стажировка опубликована!', 'success');
+      }
+
+      saveState();
+      closeModal('modal-vacancy-form');
+      renderAll();
+    }
+
+    function toggleVacancyStatus(id) {
+      const v = state.vacancies.find((item) => item.id === id);
+      if (!v) return;
+      v.status = v.status === 'active' ? 'archived' : 'active';
+      saveState();
+      renderAll();
+      showToast(
+        v.status === 'active' ? 'Вакансия снова активна' : 'Вакансия перемещена в архив',
+        'info'
+      );
+    }
+
+    let pendingDeleteId = null;
+    function confirmDeleteVacancy(id) {
+      const v = state.vacancies.find((item) => item.id === id);
+      if (!v) return;
+      pendingDeleteId = id;
+      document.getElementById('confirm-text').textContent = `Вы уверены, что хотите удалить «${v.title}»?`;
+      document.getElementById('confirm-yes-btn').onclick = () => {
+        state.vacancies = state.vacancies.filter((item) => item.id !== pendingDeleteId);
+        state.favorites = state.favorites.filter((favId) => favId !== pendingDeleteId);
+        saveState();
+        closeModal('modal-confirm');
+        renderAll();
+        showToast('Стажировка удалена', 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    function updateApplicationStatus(appId, newStatus) {
+      const app = state.applications.find((a) => a.id === appId);
+      if (!app) return;
+      app.status = newStatus;
+      saveState();
+      renderAll();
+      showToast(`Статус отклика изменён: ${newStatus}`, 'success');
+    }
+
+    // ===================== УПРАВЛЕНИЕ МОДАЛКАМИ =====================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    // Закрытие по клику на фон или Escape
+    ['modal-detail', 'modal-vacancy-form', 'modal-confirm'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['modal-detail', 'modal-vacancy-form', 'modal-confirm'].forEach(closeModal);
+      }
+    });
+
+    // ===================== TOAST УВЕДОМЛЕНИЯ =====================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors =
+        type === 'success'
+          ? 'bg-slate-900 text-white border-slate-800'
+          : 'bg-white text-slate-800 border-slate-200';
+      const icon =
+        type === 'success'
+          ? '<svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+          : '<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium animate-fade-in-up ${colors}`;
+      toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    // ===================== ИНИЦИАЛИЗАЦИЯ =====================
+    function renderAll() {
+      updateNavBadges();
+      renderDirectionPills();
+      renderVacancies();
+      renderFavorites();
+      renderEmployer();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchView('vacancies');
+    });
+  </script>
+</body>
+</html>
